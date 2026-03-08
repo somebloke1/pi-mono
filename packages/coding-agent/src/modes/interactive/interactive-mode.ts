@@ -241,6 +241,9 @@ export class InteractiveMode {
 	// Custom header from extension (undefined = use built-in header)
 	private customHeader: (Component & { dispose?(): void }) | undefined = undefined;
 
+	// Custom terminal title from extension (undefined = use default "π - project" title)
+	private extensionTerminalTitle: string | undefined = undefined;
+
 	// Convenience accessors
 	private get agent() {
 		return this.session.agent;
@@ -496,6 +499,10 @@ export class InteractiveMode {
 	 * Update terminal title with session name and cwd.
 	 */
 	private updateTerminalTitle(): void {
+		if (this.extensionTerminalTitle) {
+			this.ui.terminal.setTitle(this.extensionTerminalTitle);
+			return;
+		}
 		const cwdBasename = path.basename(process.cwd());
 		const sessionName = this.sessionManager.getSessionName();
 		if (sessionName) {
@@ -1248,6 +1255,7 @@ export class InteractiveMode {
 		this.footer.invalidate();
 		this.setCustomEditorComponent(undefined);
 		this.defaultEditor.onExtensionShortcut = undefined;
+		this.extensionTerminalTitle = undefined;
 		this.updateTerminalTitle();
 		if (this.loadingAnimation) {
 			this.loadingAnimation.setMessage(
@@ -1409,7 +1417,10 @@ export class InteractiveMode {
 			setWidget: (key, content, options) => this.setExtensionWidget(key, content, options),
 			setFooter: (factory) => this.setExtensionFooter(factory),
 			setHeader: (factory) => this.setExtensionHeader(factory),
-			setTitle: (title) => this.ui.terminal.setTitle(title),
+			setTitle: (title) => {
+				this.extensionTerminalTitle = title;
+				this.ui.terminal.setTitle(title);
+			},
 			custom: (factory, options) => this.showExtensionCustom(factory, options),
 			pasteToEditor: (text) => this.editor.handleInput(`\x1b[200~${text}\x1b[201~`),
 			setEditorText: (text) => this.editor.setText(text),
